@@ -11,6 +11,12 @@ Control and monitor your Elco heat pump (e.g. Aerotop SPK) through the Remocon-N
 
 ## Changelog
 
+### v0.2.16
+
+- Updated climate entity temperature attributes to current Home Assistant native naming.
+- Replaced deprecated `_attr_temperature_unit` with `_attr_native_temperature_unit`.
+- Replaced deprecated `current_temperature`/`target_temperature` properties with `native_current_temperature`/`native_target_temperature`.
+
 ### v0.2.15
 
 - Added configurable data-item `prevValue` strategy with three modes: `cache_or_static`, `static_defaults`, and `read_before_write`.
