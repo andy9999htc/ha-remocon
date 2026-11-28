@@ -14,11 +14,14 @@ from homeassistant.data_entry_flow import FlowResult
 
 from .api import RemoconAuthError, RemoconClient, RemoconConnectionError, RemoconDataError
 from .const import (
+    CONF_DATA_ITEM_PREV_STRATEGY,
     CONF_DHW_WRITE_STRATEGY,
     CONF_FEATURES_PAYLOAD,
     CONF_GATEWAY_ID,
     CONF_READ_STRATEGY,
     CONF_ZONE,
+    DATA_ITEM_PREV_STRATEGIES,
+    DEFAULT_DATA_ITEM_PREV_STRATEGY,
     DEFAULT_DHW_WRITE_STRATEGY,
     DEFAULT_READ_STRATEGY,
     DEFAULT_ZONE,
@@ -51,6 +54,10 @@ class ElcoRemoconConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_DHW_WRITE_STRATEGY,
                 default=defaults.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
             ): vol.In(DHW_WRITE_STRATEGIES),
+            vol.Optional(
+                CONF_DATA_ITEM_PREV_STRATEGY,
+                default=defaults.get(CONF_DATA_ITEM_PREV_STRATEGY, DEFAULT_DATA_ITEM_PREV_STRATEGY),
+            ): vol.In(DATA_ITEM_PREV_STRATEGIES),
             vol.Optional(CONF_FEATURES_PAYLOAD, default=defaults.get(CONF_FEATURES_PAYLOAD, "")): str,
         })
 
@@ -81,6 +88,10 @@ class ElcoRemoconConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_ZONE: user_input.get(CONF_ZONE, DEFAULT_ZONE),
                         CONF_READ_STRATEGY: user_input.get(CONF_READ_STRATEGY, DEFAULT_READ_STRATEGY),
                         CONF_DHW_WRITE_STRATEGY: user_input.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
+                        CONF_DATA_ITEM_PREV_STRATEGY: user_input.get(
+                            CONF_DATA_ITEM_PREV_STRATEGY,
+                            DEFAULT_DATA_ITEM_PREV_STRATEGY,
+                        ),
                         CONF_FEATURES_PAYLOAD: features_raw,
                     }),
                     errors=errors,
@@ -95,6 +106,10 @@ class ElcoRemoconConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     features_payload=features_payload,
                     read_strategy=user_input.get(CONF_READ_STRATEGY, DEFAULT_READ_STRATEGY),
                     dhw_write_strategy=user_input.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
+                    data_item_prev_strategy=user_input.get(
+                        CONF_DATA_ITEM_PREV_STRATEGY,
+                        DEFAULT_DATA_ITEM_PREV_STRATEGY,
+                    ),
                 )
                 await self.hass.async_add_executor_job(client.login)
                 # Verify we can actually get data
@@ -122,6 +137,10 @@ class ElcoRemoconConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_ZONE: user_input.get(CONF_ZONE, DEFAULT_ZONE),
                     CONF_READ_STRATEGY: user_input.get(CONF_READ_STRATEGY, DEFAULT_READ_STRATEGY),
                     CONF_DHW_WRITE_STRATEGY: user_input.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
+                    CONF_DATA_ITEM_PREV_STRATEGY: user_input.get(
+                        CONF_DATA_ITEM_PREV_STRATEGY,
+                        DEFAULT_DATA_ITEM_PREV_STRATEGY,
+                    ),
                 }
                 if features_payload is not None:
                     entry_data[CONF_FEATURES_PAYLOAD] = features_payload
@@ -158,6 +177,16 @@ class ElcoRemoconOptionsFlow(config_entries.OptionsFlow):
                         self.config_entry.data.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
                     ),
                 ),
+                CONF_DATA_ITEM_PREV_STRATEGY: user_input.get(
+                    CONF_DATA_ITEM_PREV_STRATEGY,
+                    self.config_entry.options.get(
+                        CONF_DATA_ITEM_PREV_STRATEGY,
+                        self.config_entry.data.get(
+                            CONF_DATA_ITEM_PREV_STRATEGY,
+                            DEFAULT_DATA_ITEM_PREV_STRATEGY,
+                        ),
+                    ),
+                ),
             })
 
         current_strategy = self.config_entry.options.get(
@@ -168,6 +197,13 @@ class ElcoRemoconOptionsFlow(config_entries.OptionsFlow):
             CONF_DHW_WRITE_STRATEGY,
             self.config_entry.data.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
         )
+        current_data_item_prev_strategy = self.config_entry.options.get(
+            CONF_DATA_ITEM_PREV_STRATEGY,
+            self.config_entry.data.get(
+                CONF_DATA_ITEM_PREV_STRATEGY,
+                DEFAULT_DATA_ITEM_PREV_STRATEGY,
+            ),
+        )
 
         return self.async_show_form(
             step_id="init",
@@ -177,5 +213,9 @@ class ElcoRemoconOptionsFlow(config_entries.OptionsFlow):
                     CONF_DHW_WRITE_STRATEGY,
                     default=current_dhw_write_strategy,
                 ): vol.In(DHW_WRITE_STRATEGIES),
+                vol.Optional(
+                    CONF_DATA_ITEM_PREV_STRATEGY,
+                    default=current_data_item_prev_strategy,
+                ): vol.In(DATA_ITEM_PREV_STRATEGIES),
             }),
         )

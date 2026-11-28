@@ -123,18 +123,10 @@ class TestRemoconApiStandalone(unittest.TestCase):
         mock_session_class.return_value = mock_session
 
         login_response = _mock_json_response({"ok": True})
-        get_item_response = _mock_json_response(
-            {
-                "items": [
-                    {"id": "ChFlowSetpointTemp", "value": 25.0},
-                ]
-            }
-        )
         set_response = _mock_json_response({"ok": True})
 
         mock_session.request.side_effect = [
             login_response,
-            get_item_response,
             set_response,
         ]
 
@@ -149,7 +141,7 @@ class TestRemoconApiStandalone(unittest.TestCase):
         client.set_data_item("ChFlowSetpointTemp", 28.0, zone=0)
 
         calls = mock_session.request.call_args_list
-        self.assertGreaterEqual(len(calls), 3)
+        self.assertGreaterEqual(len(calls), 2)
 
         set_call = calls[-1]
         method = set_call.args[0]
@@ -159,7 +151,7 @@ class TestRemoconApiStandalone(unittest.TestCase):
         self.assertEqual(method, "POST")
         self.assertIn("/api/v2/remote/dataItems/TEST123/set?umsys=si", url)
         self.assertEqual(payload["items"][0]["id"], "ChFlowSetpointTemp")
-        self.assertEqual(payload["items"][0]["prevValue"], 25.0)
+        self.assertEqual(payload["items"][0]["prevValue"], 0)
         self.assertEqual(payload["items"][0]["value"], 28.0)
         self.assertEqual(payload["items"][0]["zone"], 0)
 

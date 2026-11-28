@@ -11,13 +11,15 @@
           "zone": "Zone",
           "read_strategy": "Lese-Strategie",
           "dhw_write_strategy": "Warmwasser-Schreibstrategie",
+          "data_item_prev_strategy": "Data-Item PrevValue-Strategie",
           "features_payload": "Custom-Features-Payload (JSON, optional)"
         }
       },
       "init": {
         "data": {
           "read_strategy": "Lese-Strategie",
-          "dhw_write_strategy": "Warmwasser-Schreibstrategie"
+          "dhw_write_strategy": "Warmwasser-Schreibstrategie",
+          "data_item_prev_strategy": "Data-Item PrevValue-Strategie"
         }
       }
     },
@@ -28,7 +30,8 @@
           "description": "API-Leseverhalten fuer modellspezifische Kompatibilitaet anpassen.",
           "data": {
             "read_strategy": "Lese-Strategie",
-            "dhw_write_strategy": "Warmwasser-Schreibstrategie"
+            "dhw_write_strategy": "Warmwasser-Schreibstrategie",
+            "data_item_prev_strategy": "Data-Item PrevValue-Strategie"
           }
         }
       }
@@ -52,6 +55,13 @@
         "options": {
           "bsb_plantdata": "bsbPlantData",
           "data_item": "DataItems"
+        }
+      },
+      "data_item_prev_strategy": {
+        "options": {
+          "read_before_write": "Vor dem Schreiben lesen",
+          "static_defaults": "Statische Defaultwerte",
+          "cache_or_static": "Cache oder statische Defaultwerte"
         }
       }
     }

@@ -11,13 +11,15 @@
           "zone": "Zone",
           "read_strategy": "Read strategy",
           "dhw_write_strategy": "DHW write strategy",
+          "data_item_prev_strategy": "Data item prev-value strategy",
           "features_payload": "Custom features payload (JSON, optional)"
         }
       },
       "init": {
         "data": {
           "read_strategy": "Read strategy",
-          "dhw_write_strategy": "DHW write strategy"
+          "dhw_write_strategy": "DHW write strategy",
+          "data_item_prev_strategy": "Data item prev-value strategy"
         }
       }
     },
@@ -28,7 +30,8 @@
           "description": "Adjust API read behavior for model-specific compatibility.",
           "data": {
             "read_strategy": "Read strategy",
-            "dhw_write_strategy": "DHW write strategy"
+            "dhw_write_strategy": "DHW write strategy",
+            "data_item_prev_strategy": "Data item prev-value strategy"
           }
         }
       }
@@ -52,6 +55,13 @@
         "options": {
           "bsb_plantdata": "bsbPlantData",
           "data_item": "Data items"
+        }
+      },
+      "data_item_prev_strategy": {
+        "options": {
+          "read_before_write": "Read before write",
+          "static_defaults": "Static defaults",
+          "cache_or_static": "Cache or static defaults"
         }
       }
     }

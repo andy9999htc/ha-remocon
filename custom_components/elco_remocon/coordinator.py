@@ -21,11 +21,13 @@ from .api import (
     RemoconData,
 )
 from .const import (
+    CONF_DATA_ITEM_PREV_STRATEGY,
     CONF_DHW_WRITE_STRATEGY,
     CONF_FEATURES_PAYLOAD,
     CONF_GATEWAY_ID,
     CONF_READ_STRATEGY,
     CONF_ZONE,
+    DEFAULT_DATA_ITEM_PREV_STRATEGY,
     DEFAULT_DHW_WRITE_STRATEGY,
     DEFAULT_READ_STRATEGY,
     DEFAULT_ERROR_LOG_AFTER_FAILURES,
@@ -67,6 +69,13 @@ class ElcoRemoconCoordinator(DataUpdateCoordinator[RemoconData]):
             dhw_write_strategy=config_entry.options.get(
                 CONF_DHW_WRITE_STRATEGY,
                 config_entry.data.get(CONF_DHW_WRITE_STRATEGY, DEFAULT_DHW_WRITE_STRATEGY),
+            ),
+            data_item_prev_strategy=config_entry.options.get(
+                CONF_DATA_ITEM_PREV_STRATEGY,
+                config_entry.data.get(
+                    CONF_DATA_ITEM_PREV_STRATEGY,
+                    DEFAULT_DATA_ITEM_PREV_STRATEGY,
+                ),
             ),
         )
         self._consecutive_connection_failures = 0

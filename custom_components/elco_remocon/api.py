@@ -11,7 +11,12 @@ from urllib.parse import quote
 import requests
 
 from .const import (
+    DATA_ITEM_PREV_STRATEGY_CACHE_OR_STATIC,
+    DATA_ITEM_PREV_STRATEGIES,
+    DATA_ITEM_PREV_STRATEGY_READ_BEFORE_WRITE,
+    DATA_ITEM_PREV_STRATEGY_STATIC_DEFAULTS,
     DEFAULT_DHW_WRITE_STRATEGY,
+    DEFAULT_DATA_ITEM_PREV_STRATEGY,
     DEFAULT_ERROR_LOG_AFTER_FAILURES,
     DEFAULT_READ_STRATEGY,
     DHW_WRITE_STRATEGIES,
@@ -32,6 +37,14 @@ _LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://www.remocon-net.remotethermo.com"
 REQUEST_TIMEOUT_SECONDS = 30
+
+DATA_ITEM_PREV_DEFAULTS: dict[str, Any] = {
+    # Model-proven defaults based on historical stable FHEM writes.
+    "DhwTemp": 30,
+    "DhwTimeProgComfortTemp": 30,
+    "DhwTimeProgEconomyTemp": 25,
+    "PlantMode": 6,
+}
 
 DEFAULT_FEATURES_PAYLOAD = {
     "zones": [{"num": 1, "name": "", "roomSens": False, "geofenceDeroga": False,
@@ -168,6 +181,7 @@ class RemoconClient:
         features_payload: Optional[dict[str, Any]] = None,
         read_strategy: str = DEFAULT_READ_STRATEGY,
         dhw_write_strategy: str = DEFAULT_DHW_WRITE_STRATEGY,
+        data_item_prev_strategy: str = DEFAULT_DATA_ITEM_PREV_STRATEGY,
     ) -> None:
         self._email = email
         self._password = password
@@ -180,9 +194,34 @@ class RemoconClient:
             if dhw_write_strategy in DHW_WRITE_STRATEGIES
             else DEFAULT_DHW_WRITE_STRATEGY
         )
+        self._data_item_prev_strategy = (
+            data_item_prev_strategy
+            if data_item_prev_strategy in DATA_ITEM_PREV_STRATEGIES
+            else DEFAULT_DATA_ITEM_PREV_STRATEGY
+        )
         self._session: Optional[requests.Session] = None
         self._consecutive_request_failures = 0
         self._error_log_after_failures = DEFAULT_ERROR_LOG_AFTER_FAILURES
+        self._last_data_item_values: dict[tuple[str, int], Any] = {}
+
+    def _get_default_prev_value(self, item_id: str) -> Any:
+        """Return a static fallback prevValue for known items."""
+        return DATA_ITEM_PREV_DEFAULTS.get(item_id, 0)
+
+    def _resolve_prev_value(self, item_id: str, zone: int) -> Any:
+        """Resolve prevValue according to configured strategy."""
+        if self._data_item_prev_strategy == DATA_ITEM_PREV_STRATEGY_READ_BEFORE_WRITE:
+            current = self._get_system_items([{"id": item_id, "zn": zone}])
+            return current.get(item_id, self._get_default_prev_value(item_id))
+
+        if self._data_item_prev_strategy == DATA_ITEM_PREV_STRATEGY_STATIC_DEFAULTS:
+            return self._get_default_prev_value(item_id)
+
+        # cache_or_static: avoid read calls during writes when possible.
+        cache_key = (item_id, zone)
+        if cache_key in self._last_data_item_values:
+            return self._last_data_item_values[cache_key]
+        return self._get_default_prev_value(item_id)
 
     def _set_dhw_temperature_via_data_items(
         self,
@@ -680,8 +719,7 @@ class RemoconClient:
 
     def set_data_item(self, item_id: str, value: Any, zone: int = 0) -> None:
         """Set a generic v2 data item value."""
-        current = self._get_system_items([{"id": item_id, "zn": zone}])
-        old_val = current.get(item_id, 0)
+        old_val = self._resolve_prev_value(item_id, zone)
 
         path = f"/api/v2/remote/dataItems/{self._gateway_id}/set?umsys=si"
         payload = {
@@ -689,6 +727,7 @@ class RemoconClient:
             "features": self._features_payload,
         }
         self._request("POST", path, json=payload)
+        self._last_data_item_values[(item_id, zone)] = value
 
     def set_dhw_set_temp(self, value: float) -> None:
         """Set DHW setpoint temperature via generic data item write."""

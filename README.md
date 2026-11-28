@@ -11,6 +11,14 @@ Control and monitor your Elco heat pump (e.g. Aerotop SPK) through the Remocon-N
 
 ## Changelog
 
+### v0.2.15
+
+- Added configurable data-item `prevValue` strategy with three modes: `cache_or_static`, `static_defaults`, and `read_before_write`.
+- Switched the default to `cache_or_static` to avoid read-before-write calls on unstable cloud connections.
+- Added static fallback `prevValue` defaults for known items (including `PlantMode`) and in-session cache reuse for repeated writes.
+- Removed immediate post-write refresh requests from entities/services so writes no longer force an additional read directly after write.
+- Updated standalone tests and live script to validate and override the new data-item `prevValue` strategy.
+
 ### v0.2.14
 
 - Fixed DHW mode writes to honor the configured DHW write strategy: `data_item` now writes `DhwMode` via the v2 data item API instead of always using the legacy `bsbPlantData/dhwMode` route.
@@ -148,6 +156,7 @@ Restart Home Assistant.
    - **Zone:** Heating zone (default: 1)
    - **Read strategy:** API read order/selection (default: `legacy_first`)
    - **DHW write strategy:** configured DHW write path for comfort/reduced (`data_item` default)
+   - **Data-item prevValue strategy:** how `prevValue` is set for v2 data-item writes (`cache_or_static` default)
    - **Custom features payload (JSON, optional):** For model-specific API features
 
 ### Read strategy options
@@ -169,6 +178,18 @@ The integration supports selectable DHW write strategies for `set_dhw_temperatur
 - `bsb_plantdata`: write via `bsbPlantData/.../dhwTemp`
 
 There is no automatic fallback between these two routes. If the configured write path fails, the error is raised and no second write path is attempted.
+
+You can change this later via **Settings → Devices & Services → Remocon-Net → Configure** (options flow).
+
+### Data-item prevValue strategy options
+
+The integration supports selectable strategies for `prevValue` in `set_data_item` writes:
+
+- `cache_or_static` (default): use last successfully written value in this HA session, otherwise static defaults
+- `static_defaults`: always use static defaults (no read-before-write)
+- `read_before_write`: read current value first via `dataItems/.../get`
+
+Static defaults include known stable values for some items (for example `PlantMode=6`) and fallback to `0` for unknown items.
 
 You can change this later via **Settings → Devices & Services → Remocon-Net → Configure** (options flow).
 
@@ -324,6 +345,14 @@ Optional DHW write strategy override for the live script:
 ```powershell
 $env:REMO_DHW_WRITE_STRATEGY="data_item"
 # or: bsb_plantdata
+python standalone_api_live_test.py
+```
+
+Optional data-item prevValue strategy override for the live script:
+
+```powershell
+$env:REMO_DATA_ITEM_PREV_STRATEGY="cache_or_static"
+# or: static_defaults / read_before_write
 python standalone_api_live_test.py
 ```
 

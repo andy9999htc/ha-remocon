@@ -41,6 +41,11 @@ Optional DHW write strategy override:
     # or: bsb_plantdata
     python standalone_api_live_test.py
 
+Optional data-item prev-value strategy override:
+    $env:REMO_DATA_ITEM_PREV_STRATEGY="cache_or_static"
+    # or: static_defaults / read_before_write
+    python standalone_api_live_test.py
+
 Optional forced failure test for the configured DHW write strategy:
     $env:REMO_RUN_WRITE="1"
     $env:REMO_RUN_DHW_WRITE="1"
@@ -482,6 +487,7 @@ def main() -> int:
     gateway_id = _required_env("REMO_GATEWAY_ID")
     zone = os.getenv("REMO_ZONE", "1")
     dhw_write_strategy = os.getenv("REMO_DHW_WRITE_STRATEGY", "data_item")
+    data_item_prev_strategy = os.getenv("REMO_DATA_ITEM_PREV_STRATEGY", "cache_or_static")
 
     custom_features = _parse_features(zone)
 
@@ -492,6 +498,7 @@ def main() -> int:
         zone=zone,
         features_payload=custom_features,
         dhw_write_strategy=dhw_write_strategy,
+        data_item_prev_strategy=data_item_prev_strategy,
     )
 
     if _debug_enabled():
@@ -501,6 +508,7 @@ def main() -> int:
             f"gateway_id={gateway_id}, zone={zone}, "
             f"custom_features={custom_features is not None}, "
             f"dhw_write_strategy={dhw_write_strategy}, "
+            f"data_item_prev_strategy={data_item_prev_strategy}, "
             f"force_dhw_primary_failure={_force_dhw_primary_failure_enabled()}"
         )
 

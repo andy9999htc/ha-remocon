@@ -71,7 +71,6 @@ class ElcoDhwSetTemperatureNumber(_BaseDhwTemperatureNumber):
             self.coordinator.client.set_dhw_set_temp,
             float(value),
         )
-        await self.coordinator.async_request_refresh()
 
 
 class ElcoDhwComfortTemperatureNumber(_BaseDhwTemperatureNumber):
@@ -96,7 +95,6 @@ class ElcoDhwComfortTemperatureNumber(_BaseDhwTemperatureNumber):
             float(value),
             None,
         )
-        await self.coordinator.async_request_refresh()
 
 
 class ElcoDhwReducedTemperatureNumber(_BaseDhwTemperatureNumber):
@@ -121,4 +119,3 @@ class ElcoDhwReducedTemperatureNumber(_BaseDhwTemperatureNumber):
             None,
             float(value),
         )
-        await self.coordinator.async_request_refresh()

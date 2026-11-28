@@ -20,6 +20,9 @@ from custom_components.elco_remocon.number import (
     ElcoDhwReducedTemperatureNumber,
 )
 from custom_components.elco_remocon.const import (
+    DATA_ITEM_PREV_STRATEGY_READ_BEFORE_WRITE,
+    DATA_ITEM_PREV_STRATEGY_STATIC_DEFAULTS,
+    DEFAULT_DATA_ITEM_PREV_STRATEGY,
     DEFAULT_DHW_WRITE_STRATEGY,
     DHW_WRITE_STRATEGY_BSB_PLANTDATA,
     DHW_WRITE_STRATEGY_DATA_ITEM,
@@ -393,6 +396,11 @@ def test_default_dhw_write_strategy_uses_data_item():
     assert DEFAULT_DHW_WRITE_STRATEGY == DHW_WRITE_STRATEGY_DATA_ITEM
 
 
+def test_default_data_item_prev_strategy_uses_cache_or_static():
+    """Default prevValue strategy should avoid read-before-write calls."""
+    assert DEFAULT_DATA_ITEM_PREV_STRATEGY == "cache_or_static"
+
+
 @patch("custom_components.elco_remocon.api.requests.Session")
 def test_set_dhw_temperature(mock_session_class, client, mock_response_base):
     """Test setting DHW temperatures."""
@@ -411,13 +419,10 @@ def test_set_dhw_temperature(mock_session_class, client, mock_response_base):
     set_response.status_code = 200
     set_response.json.return_value = {"ok": True}
 
-    # Each data-item write reads the current value before posting the update,
-    # so DHW comfort + reduced requires two read/write pairs after login.
+    # Default strategy should write directly without read-before-write.
     mock_session.request.side_effect = [
         login_response,
-        raw_response,
         set_response,
-        raw_response,
         set_response,
     ]
 
@@ -503,7 +508,7 @@ def test_set_dhw_mode(mock_session_class, client, mock_response_base):
 
 @patch("custom_components.elco_remocon.api.requests.Session")
 def test_set_data_item(mock_session_class, client, mock_response_base, mock_v2_response):
-    """Test setting arbitrary data items."""
+    """Test setting arbitrary data items without read-before-write by default."""
     mock_session = MagicMock()
     mock_session_class.return_value = mock_session
 
@@ -511,22 +516,126 @@ def test_set_data_item(mock_session_class, client, mock_response_base, mock_v2_r
     login_response.status_code = 200
     login_response.json.return_value = {"ok": True}
 
-    v2_response = MagicMock()
-    v2_response.status_code = 200
-    v2_response.json.return_value = mock_v2_response
+    set_response = MagicMock()
+    set_response.status_code = 200
+    set_response.json.return_value = {"ok": True}
+
+    mock_session.request.side_effect = [login_response, set_response]
+
+    client.login()
+    client.set_data_item("ChFlowSetpointTemp", 28.0, zone=0)
+
+    calls = [c for c in mock_session.request.call_args_list if "dataItems" in str(c) and "set" in str(c)]
+    assert len(calls) > 0
+    payload = calls[-1].kwargs["json"]
+    assert payload["items"][0]["prevValue"] == 0
+
+
+@patch("custom_components.elco_remocon.api.requests.Session")
+def test_set_data_item_uses_static_defaults(mock_session_class):
+    """Known items should use static prev defaults without read-before-write."""
+    mock_session = MagicMock()
+    mock_session_class.return_value = mock_session
+
+    login_response = MagicMock()
+    login_response.status_code = 200
+    login_response.json.return_value = {"ok": True}
 
     set_response = MagicMock()
     set_response.status_code = 200
     set_response.json.return_value = {"ok": True}
 
-    mock_session.request.side_effect = [login_response, v2_response, set_response]
+    mock_session.request.side_effect = [login_response, set_response]
 
+    client = RemoconClient(
+        email="test@example.com",
+        password="password",
+        gateway_id="TEST123",
+        zone="1",
+        data_item_prev_strategy=DATA_ITEM_PREV_STRATEGY_STATIC_DEFAULTS,
+    )
     client.login()
-    client.set_data_item("ChFlowSetpointTemp", 28.0, zone=0)
+    client.set_data_item("PlantMode", 1, zone=0)
 
-    # Verify the write request was made
-    calls = [c for c in mock_session.request.call_args_list if "dataItems" in str(c) and "set" in str(c)]
-    assert len(calls) > 0
+    set_calls = [c for c in mock_session.request.call_args_list if "/set?umsys=si" in str(c)]
+    payload = set_calls[-1].kwargs["json"]
+    assert payload["items"][0]["prevValue"] == 6
+
+
+@patch("custom_components.elco_remocon.api.requests.Session")
+def test_set_data_item_read_before_write_strategy_reads_current_value(mock_session_class):
+    """read_before_write should fetch current value before writing."""
+    mock_session = MagicMock()
+    mock_session_class.return_value = mock_session
+
+    login_response = MagicMock()
+    login_response.status_code = 200
+    login_response.json.return_value = {"ok": True}
+
+    get_response = MagicMock()
+    get_response.status_code = 200
+    get_response.json.return_value = {"items": [{"id": "PlantMode", "value": 3}]}
+
+    set_response = MagicMock()
+    set_response.status_code = 200
+    set_response.json.return_value = {"ok": True}
+
+    mock_session.request.side_effect = [login_response, get_response, set_response]
+
+    client = RemoconClient(
+        email="test@example.com",
+        password="password",
+        gateway_id="TEST123",
+        zone="1",
+        data_item_prev_strategy=DATA_ITEM_PREV_STRATEGY_READ_BEFORE_WRITE,
+    )
+    client.login()
+    client.set_data_item("PlantMode", 1, zone=0)
+
+    requests_str = "\n".join(str(c) for c in mock_session.request.call_args_list)
+    assert "/api/v2/remote/dataItems/TEST123/get?umsys=si" in requests_str
+
+    set_calls = [c for c in mock_session.request.call_args_list if "/set?umsys=si" in str(c)]
+    payload = set_calls[-1].kwargs["json"]
+    assert payload["items"][0]["prevValue"] == 3
+
+
+@patch("custom_components.elco_remocon.api.requests.Session")
+def test_set_data_item_cache_or_static_uses_cached_prev_value(mock_session_class):
+    """cache_or_static should reuse last written value as prevValue."""
+    mock_session = MagicMock()
+    mock_session_class.return_value = mock_session
+
+    login_response = MagicMock()
+    login_response.status_code = 200
+    login_response.json.return_value = {"ok": True}
+
+    set_response_1 = MagicMock()
+    set_response_1.status_code = 200
+    set_response_1.json.return_value = {"ok": True}
+
+    set_response_2 = MagicMock()
+    set_response_2.status_code = 200
+    set_response_2.json.return_value = {"ok": True}
+
+    mock_session.request.side_effect = [login_response, set_response_1, set_response_2]
+
+    client = RemoconClient(
+        email="test@example.com",
+        password="password",
+        gateway_id="TEST123",
+        zone="1",
+    )
+    client.login()
+    client.set_data_item("PlantMode", 1, zone=0)
+    client.set_data_item("PlantMode", 0, zone=0)
+
+    set_calls = [c for c in mock_session.request.call_args_list if "/set?umsys=si" in str(c)]
+    assert len(set_calls) == 2
+    first_payload = set_calls[0].kwargs["json"]
+    second_payload = set_calls[1].kwargs["json"]
+    assert first_payload["items"][0]["prevValue"] == 6
+    assert second_payload["items"][0]["prevValue"] == 1
 
 
 # ============================================================================

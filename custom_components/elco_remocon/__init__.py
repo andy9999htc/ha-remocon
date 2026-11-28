@@ -101,7 +101,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 coordinator.client.set_dhw_mode,
                 mode,
             )
-            await coordinator.async_request_refresh()
 
         async def _async_handle_set_dhw_temperature(call) -> None:
             comfort = call.data.get(ATTR_COMFORT)
@@ -123,7 +122,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 comfort,
                 reduced,
             )
-            await coordinator.async_request_refresh()
 
         async def _async_handle_set_data_item(call) -> None:
             coordinator = _get_coordinator(hass, call.data.get(ATTR_ENTRY_ID))
@@ -137,7 +135,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 value,
                 zone,
             )
-            await coordinator.async_request_refresh()
 
         async_register_admin_service(
             hass,

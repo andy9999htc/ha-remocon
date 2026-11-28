@@ -66,4 +66,3 @@ class ElcoPlantModeSelect(CoordinatorEntity, SelectEntity):
             self.coordinator.client.set_plant_mode,
             PLANT_MODE_OPTIONS[option],
         )
-        await self.coordinator.async_request_refresh()

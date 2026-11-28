@@ -142,7 +142,6 @@ class ElcoClimateEntity(CoordinatorEntity, ClimateEntity):
             f"set zone comfort temp to {float(temperature):g} C",
             self.coordinator.client.set_zone_temperatures, temperature, None
         )
-        await self.coordinator.async_request_refresh()
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set new HVAC mode."""
@@ -158,7 +157,6 @@ class ElcoClimateEntity(CoordinatorEntity, ClimateEntity):
             f"set zone hvac mode to {hvac_mode}",
             self.coordinator.client.set_zone_mode, mode
         )
-        await self.coordinator.async_request_refresh()
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode."""
@@ -173,4 +171,3 @@ class ElcoClimateEntity(CoordinatorEntity, ClimateEntity):
             f"set zone preset mode to {preset_mode}",
             self.coordinator.client.set_zone_mode, mode
         )
-        await self.coordinator.async_request_refresh()
